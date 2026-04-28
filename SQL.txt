@@ -1,0 +1,183 @@
+CREATE TABLE Renter (
+		RenterId varchar(10) NOT NULL,
+		FirstName varchar(50) NOT NULL,
+		LastName varchar(50) NOT NULL,
+		TelContact varchar(15) NOT NULL,
+		Email varchar(100) NOT NULL,
+		AddressLine varchar(100) NOT NULL,
+		PostCode varchar(10) NOT NULL,
+		City varchar(30) NOT NULL,
+		LicenceNo varchar(20) NOT NULL,
+		LicenceValidUntil date NOT NULL,
+		IsOrganisation bit NOT NULL,
+		LicenceValidated bit NOT NULL
+		PRIMARY KEY (RenterId)
+)
+
+
+CREATE TABLE Owner (
+		OwnerId varchar(10) NOT NULL PRIMARY KEY,
+		FirstName varchar(50) NOT NULL,
+		LastName varchar(50) NOT NULL,
+		TelContact varchar(15) NOT NULL,
+		Email varchar(100) NOT NULL,
+		AddressLine varchar(100) NOT NULL,
+		PostCode varchar(10) NOT NULL,
+		City varchar(30) NOT NULL,
+		IsOrganisation bit NOT NULL,
+		PickDropFlexibility bit NOT NULL
+)
+
+
+CREATE TABLE Vehicle (
+		VehicleId varchar(10) NOT NULL,
+		Make varchar(50) NOT NULL,
+		Model varchar(50) NOT NULL,
+		Seatbelts varchar(2) NOT NULL,
+		VehicleType varchar(10) NOT NULL,
+		FuelType varchar(15) NOT NULL,
+		Colour varchar(15) NOT NULL,
+		VehicleValidated bit NOT NULL,
+		InsuranceCost decimal(6,2) NOT NULL,
+		MonthlyRate decimal(6,2) NOT NULL,
+		DailyRate decimal(6,2) NOT NULL,
+		HourlyRate decimal(3,2) NOT NULL,
+		PRIMARY KEY (VehicleId),
+		OwnerId varchar(10) NOT NULL FOREIGN KEY REFERENCES Owner(OwnerId)
+)
+
+CREATE TABLE Documents (
+	DocuId varchar(15) NOT NULL PRIMARY KEY,
+	VehicleId varchar(10) NOT NULL FOREIGN KEY REFERENCES Vehicle(VehicleId),
+	VehicleConditionPhotos varchar(1000) NOT NULL,
+	MOTEndDate date NOT NULL,
+	CarTaxEndDate date NOT NULL,
+	CarInsuredEndDate date NOT NULL,
+	MOTValidityDays  AS (datediff(day,getdate(),MOTEndDate)),
+	CarTaxValidityDays  AS (datediff(day,getdate(),CarTaxEndDate)),
+	CarInsuranceValidityDays  AS (datediff(day,getdate(),CarInsuredEndDate)),
+	Rentable AS (case 
+	when datediff(day,getdate(),MOTEndDate)<=(0) then 'No' 
+	when datediff(day,getdate(),CarTaxEndDate)<=(0) then 'No' 
+	when datediff(day,getdate(),CarInsuredEndDate)<=(0) then 'No' 
+	else 'Yes' end)
+)
+
+CREATE TABLE VehicleRental (
+	ReservationNo int IDENTITY(1,1) NOT NULL PRIMARY KEY,
+	VehicleId varchar(10) NOT NULL FOREIGN KEY REFERENCES Vehicle(VehicleId),
+	RenterId varchar(10) NOT NULL FOREIGN KEY REFERENCES Renter(RenterId),
+	RentalInsurancePolicyNo varchar(20) NOT NULL,
+	RentalDateTime datetime NOT NULL,
+	PickUpLocation varchar(30) NOT NULL,
+	DropOffDateTime datetime NOT NULL,
+	DropOffLocation varchar(30) NOT NULL,
+	DurationHours  AS (datediff(hour,RentalDateTime,DropOffDateTime))	   	  
+)
+
+
+INSERT INTO Vehicle (VehicleId, OwnerId, Make, Model, Seatbelts, VehicleType, FuelType, Colour, VehicleValidated, InsuranceCost, MonthlyRate, DailyRate, HourlyRate)
+VALUES
+('BG20 YKN', 'P2P00016', 'Ford', 'Focus', 5, 'Car', 'Diesel', 'Blue', 1, 60, 2250, 75, 3.99),
+('GV18 ILX', 'P2P00016', 'Suzuki', 'Swift', 2, 'Car', 'Petrol', 'Red', 1, 60, 2170, 80, 4),
+('GY23 FMU', 'P2P00016', 'KIA', 'GT-Line', 5, 'Car', 'Hybrid', 'Yellow', 1, 60, 2300, 85, 4.2),
+('AP98 JAL', 'P2P00016', 'Toyota', 'Hiace', 14, 'Van', 'Diesel', 'Red', 1, 100, 2200, 80, 4),
+('BM38 GWL', 'P2P00011', 'Toyota', 'Rav4', 5, 'Car', 'Petrol', 'Blue', 1, 60, 2500, 85, 0),
+('BT84 LED', 'P2P00016', 'Toyota', 'Noah', 10, 'Van', 'Petrol', 'Black', 1, 100, 2000.5, 90, 0),
+('HB56 BAN', 'P2P00007', 'Volkswagen', 'Touareg', 5, 'Car', 'Petrol', 'Black', 1, 60, 2300, 84.5, 3.75),
+('HF31 KGL', 'P2P00017', 'Volkswagen', 'Caravelle', 10, 'Van', 'Diesel', 'Black', 1, 100, 0, 85.25, 4.5),
+('JA41 HZD', 'P2P00007', 'Mitsubishi', 'Outlander', 5, 'Car', 'Hybrid', 'White', 1, 75, 0, 95, 5),
+('LB07 SON', 'P2P00008', 'Volkswagen', 'Golf', 5, 'Car', 'Petrol', 'Green', 1, 60, 2100, 75, 3.5),
+('NV02 6SG', 'P2P00014', 'Hyundai', 'Kona', 5, 'Car', 'Hybrid', 'Yellow', 1, 75, 2450, 84, 4.75),
+('PG81 LAW', 'P2P00009', 'Mercedes', 'GLE', 5, 'Car', 'Petrol', 'Maroon', 1, 60, 2375, 80, 5.5),
+('QT61 CHB', 'P2P00003', 'Ford', 'Kuga', 5, 'Car', 'Hybrid', 'Grey', 1, 75, 2430, 0, 3),
+('RB04 EBA', 'P2P00005', 'Volkswagen', 'Tiguan', 5, 'Car', 'Diesel', 'Grey', 1, 60, 2420, 100, 4.25),
+('RH28 LHR', 'P2P00011', 'Toyota', 'Yaris', 5, 'Car', 'Petrol', 'Yellow', 1, 60, 2000, 85, 3.95),
+('S28 KEB', 'P2P00007', 'Volkswagen', 'Touareg', 5, 'Car', 'Petrol', 'White', 1, 60, 2250, 0, 0),
+('TX52 BRD', 'P2P00001', 'Renault', 'Kadjar', 5, 'Car', 'Diesel', 'White', 1, 60, 2150, 85.5, 4),
+('VU57 TKZ', 'P2P00012', 'Subaru', 'Forester', 5, 'Car', 'Hybrid', 'Lime', 1, 75, 2250, 80, 4.25),
+('VV93 3KZ', 'P2P00010', 'Vauxhall', 'Vivaro Life', 14, 'Van', 'Diesel', 'Blue', 1, 100, 2075, 88, 5),
+('WK57 NTW', 'P2P00019', 'Aston Martin', 'DBX', 5, 'Car', 'Full-Electric', 'Black', 1, 120, 0, 82, 4.3),
+('YS01 GRT', 'P2P00009', 'Vauxhall', 'Astra', 5, 'Car', 'Petrol', 'Purple', 1, 60, 0, 70, 3),
+('ZN44 ECO', 'P2P00016', 'Toyota', 'Voxy', 10, 'Van', 'Petrol', 'Red', 1, 100, 2140, 84, 4.3)
+
+
+INSERT INTO Owner (OwnerId, FirstName, LastName, TelContact, Email, AddressLine, PostCode, City, IsOrganisation, PickDropFlexibility)
+VALUES
+('P2P00001', 'Bosco', 'Clementine', '07430432938', 'bclementine@gmail.com', '90 Ladywell Walk', 'B8L8ZZ', 'Birmingham', 0, 0),
+('P2P00002', 'Claudia', 'Momentus', '07230937283', 'cmomentus@yahoo.com', '25 Spon Street', 'B4A4WO','Birmingham', 0, 1),
+('P2P00003', 'David', 'Boulevard', '07463892435', 'dboulevard@hotmail.co.uk', '8 Holloway Circus', 'B1Y3BJ', 'Birmingham', 0, 1),
+('P2P00004', 'Richard', 'Krasinski', '07489304727', 'rkrasinski@hotmail.com', '28 Beeches Road', 'B1H2WI', 'Birmingham', 0, 1),
+('P2P00005', 'Ombre', 'Maguire', '07198290346', 'omaguire@gmail.com', '69 Ethel Street', 'B4D4XD', 'Birmingham', 0, 0),
+('P2P00006', 'Annabelle', 'Clarence', '07469382073', 'aclarence@yahoo.com', '63 Churchill Square, Russell PI', 'BN12TB', 'Brighton', 0, 0),
+('P2P00007', 'Christina', 'Yang', '07658432563', 'cyang@gmail.com', '36 Baker Street', 'BN14JN', 'Brighton', 0, 0),
+('P2P00008', 'Helena', 'Dominguez', '07489203671', 'hdominguez@yahoo.com', '15 Kensington Gardens', 'BN14AL', 'Brighton', 0, 0),
+('P2P00009', 'Brighton Car', 'Rentals Limited', '07560438390', 'brightoncarrentals@hotmail.co.uk', '21 Meeting Lane', 'BN11HB', 'Brighton', 1, 0),
+('P2P00010', 'Flexi Hire', 'Rentals', '07827302457', 'flexihirerentals@hotmail.co.uk', '83 Gloucester Road', 'BN14AP', 'Newhaven', 1, 1),
+('P2P00011', 'Brendah', 'Dayton', '07738459029', 'bdayton@gmail.com', '10 Sydney Street', 'BN14EN', 'Seaford', 0, 1),
+('P2P00012', 'Monikah', 'Tracy', '07280948728', 'm.tracy@gmail.com', '31 Bond Street', 'BN11RD', 'Lewes', 0, 1),
+('P2P00013', 'Judith', 'Erica', '07427621870', 'jerica@yahoo.com', '65 Surrey Road', 'BN235TX', 'Eastbourne', 0, 0),
+('P2P00014', 'Clarissa', 'Rybakina', '07269207389', 'crybakina@gmail.com', 'Flat 10 North Street', 'PR86JQ', 'Liverpool', 0, 0),
+('P2P00015', 'Leticia', 'Barris', '07349207832', 'lbarris@yahoo.co.uk', '26 Connaught Road', 'RH234QT', 'Liverpool', 0, 0),
+('P2P00016', 'Anerley Car', 'Rentals Limited', '07534721895', 'anerleycarrentals@hotmail.com', '49 Salisbury Streer', 'WF27EQ', 'Manchester', 1, 1),
+('P2P00017', 'Rent & Drive', 'Car Hires', '07954821974', 'rentanddrive@hotmail.com', '105 Queensway Road', 'M14BH', 'Manchester', 1, 0),
+('P2P00018', 'Sentinel Car', 'Rental', '07850459928', 'sentinelcarrental@hotmail.com', 'Bridgewater House Whitworth Street', 'MN495CN', 'Liverpool', 1, 0),
+('P2P00019', 'Citadel Motor', 'Hires Ltd', '07988279067', 'citadelmotorhires@hotmail.com', '303 Deansgate Way', 'MC45RI', 'Manchester', 1, 1),
+('P2P00020', 'Christopher', 'Martins', '07628029874', 'c.martins1@gmail.com', '19 Kings Lane', 'BN205IN','Brighton', 0, 1)
+
+
+INSERT INTO Renter (RenterId, FirstName, LastName, TelContact, Email, AddressLine, PostCode, City, LicenceNo, LicenceValidUntil, IsOrganisation, LicenceValidated)
+VALUES
+('PR00001', 'Luke', 'Crescent', '07260348729', 'l.crescent@yahoo.com', '42 Seaview Road', 'BN195XR', 'Peaceheaven', 'CRESC92637102L02315T', '2025-08-17', 0, 1),
+('PR00002', 'Esther', 'Gundogan', '07462907281', 'egundogan@gmail.com', '215 Park Road', 'L84XF', 'Liverpool', 'GUNDO3920123ES0291D', '2025-11-25', 0, 1),
+('PR00003', 'Gregory', 'Spinnoff', '07192450745', 'g.spinoff@yahoo.com', '19 Cambridge Lane', 'MH257CN', 'Manchester', 'SPINN7364510982GR111', '2025-01-28', 0, 1),
+('PR00004', 'Brighton Junior', 'School', '0127767451872', 'brightonjuniorschool@hotmail.com', '57 Coombe Road', 'BN214DR', 'Brighton', 'BRIJ837920192745SC82', '2025-12-28', 1, 1),
+('PR00005', 'Big Ben', 'Safaris', '0128298471025', 'bigbensafaris@hotmail.com', '108 Station Street', 'BN277ES', 'Eastbourne', 'SAFAR8379483747BB939', '2025-10-05', 1, 1),
+('PR00006', 'Kareem', 'Felicitas', '07489837281', 'kfelicitas@gmail.com', '92 Church Road', 'B1ZGES', 'Birmingham', 'FELIC75683992274KM84', '2025-05-01', 0, 1),
+('PR00007', 'Paulina', 'Gressova', '07520428746', 'pgressova@gmail.com', '55 North Street', 'B5TIMM', 'Birmingham', 'GRESS8874474832PNA37', '2024-12-26', 0, 1),
+('PR00008', 'Belinda', 'Kulic', '07158782973', 'bkulic@yahoo.com', '22 Marine Avenue', 'RH328KS', 'Liverpool', 'KULBC93847565487AC22', '2025-03-11', 0, 1),
+('PR00009', 'Williams', 'Brooklyn', '07739028326', 'w.brooklyn@gmail.com', '143 Telescombe Cliffs', 'BN349NY', 'Brighton', 'BROOK8475893827WLS47', '2025-06-21', 0, 1),
+('PR00010', 'Katelyn', 'Creek', '07838789921', 'kcreek@yahoo.com', '95 Rodderick Lane', 'MC734TD', 'Manchester', 'CREKK47583829403KLN3', '2025-07-30', 0, 1),
+('PR00011', 'Daniels', 'Munich', '07777777777', 'dmunich@gmail.com', '75 Roedean Street', 'HG820FF', 'Newhaven', 'MUNI4892019482DNL445', '2024-12-06', 0, 1),
+('PR00012', 'Sarah', 'Salih', '07765329125', 'sarah.salih@gmail.com','Flat 2, Downsview House, 14-16 Albert Square', 'BN29YT', 'Brighton', 'SALIH81231SL92A02', '2029-10-16', 0, 1),
+('PR00013', 'Joe', 'Johnston', '07759129307', 'joejohnston@yahoo.com', '31 Seaside Terrace', 'BN38RX', 'Hove', 'JOHNS91207J99F401', '2025-04-30', 0, 1)
+
+
+INSERT INTO Documents(DocuId, VehicleId, VehicleConditionPhotos, MOTEndDate, CarTaxEndDate, CarInsuredEndDate)
+VALUES
+('DocAP98JAL', 'AP98 JAL', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\AP98JAL', '2025-02-14', '2025-06-29', '2025-06-20'),
+('DocBG20YKN', 'BG20 YKN', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\BG20YKN', '2025-05-19', '2025-05-31', '2025-06-15'),
+('DocBM38GWL', 'BM38 GWL', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00011\BM38GWL', '2025-05-15', '2025-05-30', '2025-05-15'),
+('DocBT84LED', 'BT84 LED', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\BT84LED', '2025-03-26', '2025-04-20', '2025-05-10'),
+('DocGV18ILX', 'GV18 ILX', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\GV18ILX', '2025-09-20', '2025-06-30', '2025-03-23'),
+('DocGY23FMU', 'GY23 FMU', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\GY23FMU', '2025-02-21', '2025-08-31', '2025-08-31'),
+('DocHB56BAN', 'HB56 BAN', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00007\HB56BAN', '2025-11-21', '2025-11-06', '2025-12-30'),
+('DocHF31KGL', 'HF31 KGL', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00017\HF31KGL', '2024-11-10', '2024-12-13', '2024-12-31'),
+('DocJA41HZD', 'JA41 HZD', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00007\JA41HZD', '2025-06-14', '2025-05-29', '2025-05-29'),
+('DocLB07SON', 'LB07 SON', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00008\LB07SON', '2024-12-29', '2025-01-20', '2025-01-10'),
+('DocNV026SG', 'NV02 6SG', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00014\NV026SG', '2025-02-11', '2025-03-09', '2025-05-18'),
+('DocPG81LAW', 'PG81 LAW', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00009\PG81LAW', '2025-08-21', '2025-08-30', '2025-09-10'),
+('DocQT61CHB', 'QT61 CHB', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00003\QT61CHB', '2025-01-11', '2025-01-30', '2025-01-25'),
+('DocRB04EBA', 'RB04 EBA', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00005\RB04EBA', '2025-04-19', '2025-05-20', '2025-05-30'),
+('DocRH28LHR', 'RH28 LHR', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00011\RH28LHR', '2024-12-30', '2025-01-25', '2025-01-30'),
+('DocS28KEB', 'S28 KEB', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00007\S28KEB', '2025-09-30', '2025-09-30', '2025-10-05'),
+('DocTX52BRD', 'TX52 BRD', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00001\TX52BRD', '2024-11-30', '2024-12-10', '2024-12-12'),
+('DocVU57TKZ', 'VU57 TKZ', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00012\VU57TKZ', '2024-12-31', '2025-01-16', '2025-01-30'),
+('DocVV933KZ', 'VV93 3KZ', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00010\VV933KZ', '2025-09-21', '2025-10-04', '2025-10-15'),
+('DocWK57NTW', 'WK57 NTW', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00019\WK57NTW', '2025-02-01', '2025-02-13', '2025-02-28'),
+('DocYS01GRT', 'YS01 GRT', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00009\YS01GRT', '2025-07-13', '2025-07-27', '2025-08-14'),
+('DocZN44ECO', 'ZN44 ECO', 'F:\PeertopeirRentals\Vehicles\ConditionandMileage\Photos\OwnerP2P00016\ZN44ECO', '2024-12-25', '2024-12-29', '2024-12-30')
+
+
+INSERT INTO VehicleRental (ReservationNo, VehicleId, RenterId, RentalInsurancePolicyNo, RentalDateTime, PickUpLocation, DropOffDateTime,DropOffLocation)
+VALUES
+('WK57 NTW', 'PR00010', 'AAAAAAAAAAAAAAAAAAAB', '2024-12-20 13:00:00.000', 'Manchester', '2024-12-21 15:00:00.000', 'Birmingham'),
+('WK57 NTW', 'PR00010', 'AAAAAAAAAAAAAAAAAABB', '2024-12-21 16:30:00.000', 'Birmingham', '2024-12-22 13:00:00.000', 'Manchester'),
+('BG20 YKN', 'PR00012', 'AAABBBBCCCCDDAAAAAAA', '2024-08-23 09:00:00.000', 'Birmingham', '2024-08-26 09:00:00.000', 'Birmingham'),
+('GV18 ILX', 'PR00012', 'BBBBXXXYYYYYYYAAAAAA', '2024-09-02 10:00:00.000', 'Birmingham', '2024-09-04 10:00:00.000', 'Birmingham'),
+('BG20 YKN', 'PR00012', 'FFFFFCCCCCCDDDAAAAAA', '2024-09-23 12:00:00.000', 'Birmingham', '2024-09-24 12:00:00.000', 'Manchester'),
+('GY23 FMU', 'PR00013', 'CCCCCPPPPSSSSSAAAAAA', '2024-09-04 14:00:00.000', 'Birmingham', '2024-09-05 14:00:00.000', 'Birmingham'),
+('GV18 ILX', 'PR00012', 'DDDDDDAAAAARAAAAAAAA', '2024-09-04 11:00:00.000', 'Manchester', '2024-09-06 11:00:00.000', 'Birmingham'),
+('LB07 SON', 'PR00004', 'BABABABBABABABAAAASD', '2024-11-13 09:00:00.000', 'Brighton', '2024-12-13 09:00:00.000', 'Brighton'),
+('HB56 BAN', 'PR00009', 'CSACDACDANFAAASKAAAA', '2024-10-21 08:00:00.000', 'Brighton', '2024-10-21 14:00:00.000', 'Brighton'),
+('VV93 3KZ', 'PR00004', 'BAHSRBSKDJATRASALSKF', '2024-08-10 09:00:00.000', 'Newhaven', '2024-08-14 18:00:00.000', 'Manchester')
